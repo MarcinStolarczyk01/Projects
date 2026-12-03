@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taxi Fleet Optimizer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work document: a project brief to read, scan and come back to for months
+   IDEA a taxi route map: the project is one ride through nine stops
+   PICTURE route map across the yellow header band, each stop a link; a taxi receipt for the cost model
+   COLOUR taxi yellow band, ink road, white ground, blue links; night keeps the yellow route on a dark road
+   TYPE Barlow Condensed (street signage) + Inter, JetBrains Mono for code
+   LAYOUT title and lede top, route full width below; each stop = requirements column + hints column; phone stacks */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#111214);--ink:light-dark(#141414,#ececec);--muted:light-dark(#4b4f55,#a9aeb5);
+--line:light-dark(#e6e4dc,#2b2d31);--panel:light-dark(#f7f6f0,#1a1b1e);--code:light-dark(#f2f1ea,#16171a);
+--taxi:#ffd000;--band:light-dark(#ffd000,#17181b);--bandink:light-dark(#141414,#f1f1f1);--title:light-dark(#141414,#ffd000);
+--road:light-dark(#141414,#34363b);--dash:#ffd000;--stop:light-dark(#ffffff,#17181b);--stopink:light-dark(#141414,#ffd000);
+--link:light-dark(#1f4fd8,#8fb0ff);--feat:light-dark(#a36f00,#ffd000);--warn:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+a{color:var(--link)}
+h1,h2{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;letter-spacing:-.01em;line-height:1.05;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,6vw,64px);color:var(--title)}
+h2{font-size:clamp(30px,3.6vw,40px)}
+h3{font-size:17px;margin:26px 0 8px}
+p,li{max-width:70ch}
+ul{padding-left:1.2em;margin:8px 0}
+li{margin:5px 0}
+code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:.88em;background:var(--code);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13.5px;line-height:1.55;background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px 16px;overflow-x:auto;margin:10px 0}
+pre code{background:none;padding:0;font-size:inherit;overflow-wrap:normal}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.top{background:var(--band);color:var(--bandink);padding-bottom:20px}
+.lede{font-size:clamp(17px,1.6vw,19px);max-width:62ch;margin:14px 0 6px}
+.meta{font-size:14px;margin:0;opacity:.85}
+.fig{position:relative}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.route{margin-top:18px;height:200px}
+.route text{font:600 14px Inter,system-ui,sans-serif;fill:var(--bandink)}
+.route .road{fill:none;stroke:var(--road);stroke-width:14;stroke-linecap:round}
+.route .dash{fill:none;stroke:var(--dash);stroke-width:2;stroke-dasharray:7 9}
+.route circle{fill:var(--stop);stroke:var(--road);stroke-width:3}
+.route .num{font:700 14px Inter,sans-serif;fill:var(--stopink);text-anchor:middle}
+.route a:hover circle,.route a:focus-visible circle{fill:var(--taxi)}
+.route a:hover .num,.route a:focus-visible .num{fill:#141414}
+.route a:focus-visible circle{stroke-width:5}
+.route a:focus{outline:none}
+.checker{height:14px;background:repeating-conic-gradient(#141414 0 25%,#ffd000 0 50%) 0 0/14px 14px}
+nav.links{position:relative;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:6px;overflow-x:auto;padding:10px max(5vw,16px);white-space:nowrap}
+nav.links a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;font-weight:500;padding:6px 10px;border-radius:6px}
+nav.links a:hover,nav.links a:focus-visible{background:var(--panel);outline:2px solid var(--taxi)}
+@media(min-width:900px){nav.links{position:sticky;top:0}}
+section{border-top:1px solid var(--line)}
+.goal{font-size:18px;margin:12px 0 0}
+.stoph{display:flex;align-items:center;gap:14px}
+.badge{flex:none;width:44px;height:44px;border-radius:50%;background:var(--taxi);color:#141414;border:3px solid #141414;display:grid;place-items:center;font:700 20px Inter,sans-serif}
+.cols{display:grid;gap:12px 48px}
+@media(min-width:980px){.cols{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.hints{align-self:start}
+.hints>h3{margin-top:26px}
+details{background:var(--panel);border:1px solid var(--line);border-radius:8px;margin:10px 0}
+summary{cursor:pointer;padding:12px 16px;font-weight:600;list-style:none;display:flex;gap:10px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font:700 18px/1 Inter,sans-serif;width:14px;flex:none}
+details[open] summary::before{content:"\2212"}
+summary:focus-visible{outline:2px solid var(--link);border-radius:8px}
+details>div{padding:0 16px 14px}
+details p,details li{font-size:15px}
+ul.check{list-style:none;padding-left:0}
+ul.check li{padding-left:30px;position:relative}
+ul.check li::before{content:"";position:absolute;left:0;top:4px;width:16px;height:16px;border:2px solid var(--ink);border-radius:3px}
+.opt li::marker{color:var(--muted)}
+.note{font-size:14px;color:var(--muted)}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;font-size:14px}
+.scroll{overflow-x:auto}
+.two{display:grid;gap:24px 48px}
+@media(min-width:900px){.two{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.formula{font-size:14px}
+@media(max-width:600px){.formula{font-size:12.5px}}
+.receipt{background:light-dark(#fffef8,#1d1e21);border:1px solid var(--line);border-radius:4px;max-width:380px;padding:18px 20px 22px;font:14px/1.7 "JetBrains Mono",ui-monospace,monospace;box-shadow:0 10px 0 -6px var(--line);align-self:start}
+.receipt .hd{text-align:center;font-weight:600;border-bottom:1px dashed var(--muted);padding-bottom:8px;margin-bottom:8px}
+.receipt .r{display:flex;justify-content:space-between;gap:12px}
+.receipt .r span:last-child{white-space:nowrap}
+.receipt .sub{color:var(--muted);font-size:12.5px;margin:-4px 0 4px}
+.receipt .tot{border-top:1px dashed var(--muted);margin-top:8px;padding-top:8px;font-weight:600;font-size:16px}
+.arch{display:grid;gap:14px;align-items:stretch;margin-top:14px}
+@media(min-width:820px){.arch{grid-template-columns:minmax(0,.8fr) 28px minmax(0,1.6fr) 28px minmax(0,1fr)}}
+.box{border:2px solid var(--ink);border-radius:10px;padding:14px 16px;font-size:15px}
+.box h4{margin:0 0 6px;font-size:15px}
+.box ul{margin:0;padding-left:1.1em}
+.box.svc{background:var(--panel)}
+.box.aws{border-style:dashed}
+.arrow{display:grid;place-items:center;font:700 22px Inter,sans-serif}
+@media(max-width:819px){.arrow{transform:rotate(90deg);height:22px}}
+.combo{margin:12px 0}
+.crow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 8.5em;gap:10px;align-items:center;font-size:14px;margin:6px 0}
+.crow .bar{height:16px;background:var(--road);border-radius:2px}
+.crow .bar.hot{background:var(--warn)}
+.crow .v{white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.branch{height:200px;margin:8px 0}
+.branch text{font:500 13px Inter,sans-serif;fill:var(--ink)}
+.copy{float:right;margin:-4px 0 0 8px;font:600 12px Inter,sans-serif;padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:30px}
+.copy:focus-visible{outline:2px solid var(--link)}
+.grid3{display:grid;gap:8px 32px}
+@media(min-width:820px){.grid3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+footer{padding:28px max(5vw,16px);border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;font-weight:600;font-size:12.5px}.crow{grid-template-columns:5.8em minmax(0,1fr) 7em;font-size:13px}}
+@media(prefers-reduced-motion:no-preference){.route a circle{transition:fill .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band top">
+  <div class="wrap">
+    <h1>Taxi Fleet Optimizer</h1>
+    <p class="lede">A practice project brief. Build a Python service that prices taxi rides from real map data, works out which cars a taxi company should buy, serves both through your own REST API and runs on AWS. The route below has nine stops; each one ends with something working, merged to <code>main</code>.</p>
+    <p class="meta">Self-paced, no deadlines. Requirements say <em>what</em>; how you build it is up to you.</p>
+    <div class="fig route" id="route"><svg id="routeSvg" role="img" aria-label="Project route: nine stops from repository setup to AWS deployment"></svg></div>
+  </div>
+</header>
+<div class="checker" aria-hidden="true"></div>
+
+<nav class="links" aria-label="Sections">
+  <a href="#how">How to use this</a><a href="#domain">The domain</a><a href="#rules">Ground rules</a>
+  <a href="#repo">1 Repo &amp; CI</a><a href="#data">2 Data &amp; JSON</a><a href="#maps">3 Map APIs</a><a href="#quote">4 Cheapest 10</a><a href="#fleet">5 Fleet optimizer</a><a href="#api">6 Your API</a><a href="#docker">7 Docker</a><a href="#aws">8 AWS</a><a href="#extra">9 Stretch goals</a>
+  <a href="#skills">Python skills</a><a href="#deliver">What to show</a><a href="#resources">Resources</a>
+</nav>
+
+<section class="band" id="how">
+  <div class="wrap two">
+    <div>
+      <h2>How to use this brief</h2>
+      <ul>
+        <li>This is a brief, not a tutorial. It describes features and what "done" looks like. Libraries, structure and code are your decisions.</li>
+        <li>The stops run in a sensible order and each builds on the previous one. Finish a stop before starting the next; there are no deadlines.</li>
+        <li>Every stop has <strong>Build</strong> (required), <strong>Explore</strong> (optional, go as deep as you like), <strong>Done when</strong> (your own acceptance test) and <strong>Hints</strong>.</li>
+        <li>Hints are folded on purpose. Try first; open one when you've been stuck for a while. Struggling a bit is where the learning happens.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:6px">Two habits that matter more than any feature</h3>
+      <ul>
+        <li><strong>Gaps are deliberate.</strong> When something is unspecified, decide, and write one line about why in <code>docs/decisions.md</code>. Engineers do this every day.</li>
+        <li><strong>Use AI assistants as a tutor, not as the author.</strong> Ask them to explain a concept or an error, then type the code yourself. You should be able to explain every line you commit, because in an interview you will be asked to.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="domain">
+  <div class="wrap">
+    <h2>The domain: a Kraków taxi company that wants to spend less</h2>
+    <p class="goal">You are building the back-office brain of a taxi company. It has to answer two business questions:</p>
+    <ol>
+      <li><strong>Ride quote.</strong> A customer wants a ride from A to B. The company runs 100 taxis, each with its own car and driver. Which 10 can do this ride at the lowest cost to the company?</li>
+      <li><strong>Fleet purchase.</strong> The company has 500,000 PLN to buy 10 new cars. From a catalogue of 10,000 car offers, which combination fits the budget and earns the most?</li>
+    </ol>
+
+    <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>Entity</th><th>What it is</th><th>Key fields</th></tr></thead>
+      <tbody>
+        <tr><td>Vehicle offer</td><td>A car you can buy (one row of the 10,000-row catalogue)</td><td>price, fuel type, consumption per 100 km, fixed cost per km, standard</td></tr>
+        <tr><td>Taxi</td><td>A car the company already owns</td><td>everything a vehicle offer has, plus its driver</td></tr>
+        <tr><td>Driver</td><td>Drives exactly one taxi</td><td>name, hourly rate</td></tr>
+        <tr><td>Standard</td><td>Economy, comfort or premium</td><td>cost multiplier, fare multiplier, expected km per year</td></tr>
+        <tr><td>Route</td><td>Comes from a map API</td><td>distance (km), duration (min)</td></tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="two" style="margin-top:20px">
+      <div>
+        <h3>Cost model</h3>
+        <pre class="formula"><code>vehicle cost per km =
+    (consumption / 100 × energy price[fuel type]
+     + fixed cost per km)
+    × standard cost multiplier
+
+trip cost =
+    distance km × vehicle cost per km
+    + duration h × driver hourly rate
+
+annual profit =
+    annual km[standard]
+    × (base fare per km × standard fare multiplier
+       − vehicle cost per km)</code></pre>
+        <p>"Annual profit" here is before driver wages. Every car you buy needs a driver whichever model it is, so wages don't change which set of cars is best. Make sure you can explain why.</p>
+        <h3>Open questions for you to decide</h3>
+        <ul class="opt">
+          <li>Should the standard multiplier also apply to the driver's cost?</li>
+          <li>Electric cars use kWh per 100 km, the rest use litres. How does your model keep units straight?</li>
+          <li>Should a car's purchase price count against profit (depreciation over a few years), or only against the budget?</li>
+        </ul>
+      </div>
+      <div class="receipt" aria-label="Worked example receipt">
+        <div class="hd">Worked example<br>Rynek Główny → Kraków Airport</div>
+        <div class="r"><span>Distance</span><span>18.0 km</span></div>
+        <div class="r"><span>Duration</span><span>32 min</span></div>
+        <div class="r"><span>Car</span><span>Camry Hybrid</span></div>
+        <div style="border-top:1px dashed var(--muted);margin:8px 0"></div>
+        <div class="r"><span>Energy</span><span>5.58</span></div>
+        <div class="sub">18 km × 5.0 l/100 km × 6.20 PLN/l</div>
+        <div class="r"><span>Fixed</span><span>9.00</span></div>
+        <div class="sub">18 km × 0.50 PLN/km</div>
+        <div class="r"><span>Vehicle subtotal</span><span>14.58</span></div>
+        <div class="r"><span>Premium × 1.20</span><span>17.50</span></div>
+        <div class="r"><span>Driver</span><span>25.60</span></div>
+        <div class="sub">32 min × 48 PLN/h</div>
+        <div class="r tot"><span>Total</span><span>43.10 PLN</span></div>
+        <div class="sub" style="margin-top:10px">Sample numbers. Use this as your first unit test.</div>
+      </div>
+    </div>
+
+    <h3>Sample data</h3>
+    <p class="note">All values here are made up but plausible. Tune them; they only need to be consistent.</p>
+    <div class="two">
+<pre><code>// one vehicle offer (catalogue.json holds 10,000)
+{
+  "id": "veh-00042",
+  "make": "Toyota",
+  "model": "Camry Hybrid",
+  "year": 2021,
+  "price_pln": 89000,
+  "fuel_type": "hybrid",
+  "consumption_per_100km": 5.0,
+  "fixed_cost_per_km_pln": 0.50,
+  "standard": "premium",
+  "seats": 4
+}
+
+// one taxi in the fleet (fleet.json holds 100)
+{
+  "taxi_id": "taxi-007",
+  "vehicle": { ...same fields as an offer... },
+  "driver": { "id": "drv-007", "name": "Anna Nowak",
+              "hourly_rate_pln": 48.0 }
+}</code></pre>
+<pre><code>// pricing.json
+{
+  "currency": "PLN",
+  "energy_price": {
+    "petrol": 6.20, "diesel": 6.30, "lpg": 3.10,
+    "hybrid": 6.20, "electric": 1.10
+  },
+  "base_fare_per_km": 3.80,
+  "standards": {
+    "economy": { "cost_multiplier": 0.95,
+                 "fare_multiplier": 0.90,
+                 "annual_km": 65000 },
+    "comfort": { "cost_multiplier": 1.00,
+                 "fare_multiplier": 1.00,
+                 "annual_km": 60000 },
+    "premium": { "cost_multiplier": 1.20,
+                 "fare_multiplier": 1.35,
+                 "annual_km": 45000 }
+  }
+}</code></pre>
+    </div>
+
+    <h3>Where you'll end up</h3>
+    <div class="arch">
+      <div class="box"><h4>Clients</h4><ul><li>You, in <code>/docs</code></li><li><code>curl</code> / Postman</li><li>Any app: web, mobile, another service</li></ul></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box svc aws"><h4>Your service, running on AWS</h4><ul><li>REST API (FastAPI or similar)</li><li>Cost engine and cheapest-10 quote</li><li>Fleet optimizer</li><li>Data from JSON files</li><li>Secrets from a secret store, logs to CloudWatch</li></ul></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box"><h4>External REST APIs</h4><ul><li>Google Geocoding API</li><li>Google Routes API</li><li>or openrouteservice</li></ul></div>
+    </div>
+    <p class="note">Code lives on GitHub. CI checks every pull request; the container image goes to Amazon ECR.</p>
+  </div>
+</section>
+
+<section class="band" id="rules">
+  <div class="wrap two">
+    <div>
+      <h2>Ground rules for the whole project</h2>
+      <ul>
+        <li>Python 3.12 or newer, one virtual environment, dependencies declared in <code>pyproject.toml</code>. <a href="https://docs.astral.sh/uv/">uv</a> is recommended; <code>venv</code> + <code>pip</code> is fine.</li>
+        <li>Type hints on every function signature.</li>
+        <li><code>ruff</code> for linting and formatting. CI blocks the merge when it fails.</li>
+        <li><code>pytest</code> for tests. Core logic (cost engine, optimizers) gets tests before it gets an API.</li>
+        <li><code>logging</code>, not <code>print</code>.</li>
+        <li>No secrets in git, ever. API keys go in a git-ignored <code>.env</code> locally and in a secret store in the cloud.</li>
+        <li>One feature per pull request, with a descriptive title. Keep the README up to date as you go.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:6px">A layout that grows well</h3>
+<pre><code>taxi-fleet-optimizer/
+├── .github/workflows/ci.yml
+├── src/taxi_fleet/
+│   ├── models.py          # domain objects
+│   ├── data.py            # load / save / generate JSON
+│   ├── costs.py           # cost engine
+│   ├── routing/           # Google, openrouteservice, fake
+│   ├── optimize/          # top_k.py, knapsack.py
+│   └── api/               # REST endpoints
+├── tests/
+├── data/                  # generated JSON
+├── docs/                  # decisions.md, benchmarks.md
+├── Dockerfile
+├── pyproject.toml
+└── README.md</code></pre>
+      <p class="note">A suggestion. Change it when you have a reason, and write that reason down.</p>
+    </div>
+  </div>
+</section>
+
+<!-- STOP 1 -->
+<section class="band" id="repo">
+  <div class="wrap">
+    <div class="stoph"><span class="badge">1</span><h2>Repository, branches and CI: protect <code>main</code> from day one</h2></div>
+    <p class="goal">A repository where nothing reaches <code>main</code> without a pull request and a green linter.</p>
+    <div class="cols">
+      <div>
+        <h3>Build</h3>
+        <ul>
+          <li>A GitHub repository with a README and a Python <code>.gitignore</code>.</li>
+          <li>Two long-lived branches: <code>main</code> (stable, only receives releases) and <code>develop</code> (integration). Make <code>develop</code> the default branch.</li>
+          <li>Protection on <code>main</code>: pull request required, CI check required, no force pushes, no deletion.</li>
+          <li>A GitHub Actions workflow that runs <code>ruff check</code> and <code>ruff format --check</code> on every pull request to <code>develop</code> and <code>main</code>.</li>
+          <li>A project skeleton: <code>pyproject.toml</code>, <code>src/</code> layout and one passing test.</li>
+        </ul>
+        <h3>Explore</h3>
+        <ul class="opt">
+          <li>pre-commit hooks that run ruff before every commit.</li>
+          <li>A second CI job that runs <code>pytest</code>, and later a type checker (mypy or pyright).</li>
+          <li>A CI status badge in the README; Dependabot to keep action versions current.</li>
+          <li>Conventional Commits, and a git tag on <code>main</code> for each finished stop (<code>v0.1.0</code>, <code>v0.2.0</code>, …).</li>
+        </ul>
+        <h3>Done when</h3>
+        <ul class="check">
+          <li>A pull request with a lint error shows a red check and cannot be merged into <code>main</code>.</li>
+          <li>Fixing the error turns the check green and unlocks the merge button.</li>
+          <li><code>git push origin main</code> from your laptop is rejected.</li>
+        </ul>
+      </div>
+      <aside class="hints" aria-label="Hints for stop 1">
+        <h3>Hints</h3>
+        <details><summary>The branch flow</summary><div>
+          <div class="fig branch" id="branch"><svg id="branchSvg" role="img" aria-label="Feature branches merge into develop; develop is released into main with a tag"></svg></div>
+          <ol>
+            <li>Branch <code>feature/short-name</code> off <code>develop</code>.</li>
+            <li>Open a pull request into <code>develop</code>; merge when CI is green.</li>
+            <li>When a stop is finished, open a "release" pull request <code>develop → main</code>, merge it, tag the commit.</li>
+          </ol>
+        </div></details>
+        <details><summary>How to set up CI on GitHub</summary><div>
+          <p>Create <code>.github/workflows/ci.yml</code>. GitHub runs it automatically on the events listed under <code>on</code>.</p>
+<pre><code>name: CI
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install ruff
+      - run: ruff check .
+      - run: ruff format --check .</code></pre>
+          <p>Push it on a branch and open a pull request: the check appears at the bottom of the PR. Add a <code>test</code> job later the same way; it installs your project with its dev dependencies and runs <code>pytest</code>. If you use uv, the <code>astral-sh/setup-uv</code> action installs it in CI.</p>
+          <p>Configure ruff once in <code>pyproject.toml</code>:</p>
+<pre><code>[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM"]</code></pre>
+        </div></details>
+        <details><summary>Protecting <code>main</code> with a ruleset</summary><div>
+          <ol>
+            <li>Repository → Settings → Rules → Rulesets → New ruleset → New branch ruleset.</li>
+            <li>Enforcement status: Active. Target branches: add <code>main</code> by name pattern.</li>
+            <li>Tick: Restrict deletions, Require a pull request before merging, Require status checks to pass, Block force pushes.</li>
+            <li>Under status checks add <code>lint</code>. It only shows up after the workflow has run at least once.</li>
+            <li>Working alone? Set required approvals to 0, since GitHub won't let you approve your own pull request.</li>
+          </ol>
+          <p>Rulesets are enforced on public repositories with GitHub Free, but on <strong>private</strong> repositories only with GitHub Pro or higher. Either make the repo public (good for a portfolio) or get Pro free through the <a href="https://github.com/education/students">GitHub Student Developer Pack</a>.</p>
+        </div></details>
+        <details><summary>pre-commit: catch problems before you push</summary><div>
+<pre><code># .pre-commit-config.yaml
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.x.y   # replace with the latest release tag
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format</code></pre>
+          <p>Then <code>pip install pre-commit</code> and <code>pre-commit install</code>. CI is still the gate: hooks can be skipped, CI can't.</p>
+        </div></details>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- STOP 2 -->
+<section class="band" id="data">
+  <div class="wrap">
+    <div class="stoph"><span class="badge">2</span><h2>Domain model and JSON data: get the shapes right first</h2></div>
+    <p class="goal">Python objects for the domain, a generator for realistic test data, and safe loading and saving of JSON.</p>
+    <div class="cols">
+      <div>
+        <h3>Build</h3>
+        <ul>
+          <li>Models for vehicle offer, taxi, driver, fuel type, standard and the pricing config.</li>
+          <li>A generator that writes <code>data/catalogue.json</code> (10,000 offers) and <code>data/fleet.json</code> (100 taxis, each with its own driver). Same seed, same files.</li>
+          <li>Load and save functions with validation. A broken file (negative price, unknown fuel type, missing field) fails with a clear message naming the record, not a <code>KeyError</code> three calls deep.</li>
+          <li>Look up a vehicle, taxi or driver by id in constant time.</li>
+          <li>Tests: save then load gives equal objects; invalid records are rejected; the generator is deterministic.</li>
+        </ul>
+        <h3>Explore</h3>
+        <ul class="opt">
+          <li>Write one model with <code>dataclasses</code> and one with <code>pydantic</code>, then choose. Record the choice in <code>decisions.md</code>.</li>
+          <li>JSON Lines (one object per line) for the large catalogue. Compare file size and load time with a single JSON array.</li>
+          <li>A small CLI (<code>argparse</code> or <code>typer</code>): <code>taxi-fleet generate --offers 10000 --seed 42</code>.</li>
+        </ul>
+        <h3>Done when</h3>
+        <ul class="check">
+          <li>One command regenerates both files, identical every time for the same seed.</li>
+          <li>Loading 10,000 offers takes well under a second, and you've measured it rather than guessed.</li>
+        </ul>
+      </div>
+      <aside class="hints" aria-label="Hints for stop 2">
+        <h3>Hints</h3>
+        <details><summary>dataclass or pydantic?</summary><div>
+          <p>Dataclasses are standard library, light and fast; you write validation yourself. Pydantic validates and parses JSON for you and is what most web frameworks use at the boundary. A common split: pydantic at the edges (files, HTTP), plain objects in the core.</p>
+<pre><code>from enum import StrEnum
+from pydantic import BaseModel, Field, TypeAdapter
+
+class FuelType(StrEnum):
+    PETROL = "petrol"
+    DIESEL = "diesel"
+    LPG = "lpg"
+    HYBRID = "hybrid"
+    ELECTRIC = "electric"
+
+class VehicleOffer(BaseModel):
+    id: str
+    make: str
+    model: str
+    price_pln: int = Field(gt=0)
+    fuel_type: FuelType
+    consumption_per_100km: float = Field(gt=0)
+    fixed_cost_per_km_pln: float = Field(ge=0)
+    standard: Standard   # another StrEnum
+
+offers = TypeAdapter(list[VehicleOffer]).validate_json(path.read_bytes())
+by_id = {o.id: o for o in offers}   # O(1) lookups</code></pre>
+          <p>A <code>StrEnum</code> member is also a <code>str</code>, so <code>json.dumps</code> writes it as a plain string without a custom encoder.</p>
+        </div></details>
+        <details><summary>Plausible ranges for the generator</summary><div>
+          <div class="scroll"><table>
+            <thead><tr><th>Field</th><th>Range</th></tr></thead>
+            <tbody>
+              <tr><td>price_pln</td><td>25,000 – 140,000 (new and used)</td></tr>
+              <tr><td>petrol</td><td>6 – 9 l/100 km</td></tr>
+              <tr><td>diesel</td><td>5 – 7.5 l/100 km</td></tr>
+              <tr><td>lpg</td><td>8 – 11 l/100 km</td></tr>
+              <tr><td>hybrid</td><td>4 – 6 l/100 km</td></tr>
+              <tr><td>electric</td><td>14 – 20 kWh/100 km</td></tr>
+              <tr><td>fixed_cost_per_km</td><td>0.25 – 0.70 PLN</td></tr>
+              <tr><td>standard mix</td><td>about 50% economy, 35% comfort, 15% premium</td></tr>
+            </tbody>
+          </table></div>
+          <p>Make price depend on standard, fuel type and year, or the optimizer has nothing interesting to trade off. With 500,000 PLN for 10 cars (50,000 on average), the budget has to actually bite.</p>
+        </div></details>
+        <details><summary>Reproducible randomness</summary><div>
+          <p>Create your own generator, <code>rng = random.Random(seed)</code>, and pass it around. Calling <code>random.seed()</code> on the global module means any other code that uses <code>random</code> silently changes your data.</p>
+        </div></details>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- STOP 3 -->
+<section class="band" id="maps">
+  <div class="wrap">
+    <div class="stoph"><span class="badge">3</span><h2>Map APIs: turn two addresses into kilometres and minutes</h2></div>
+    <p class="goal">Use a real REST API, robustly and cheaply, behind an interface your own code controls.</p>
+    <div class="cols">
+      <div>
+        <h3>Build</h3>
+        <ul>
+          <li>Geocode an address to latitude and longitude (Google Geocoding API).</li>
+          <li>Get a driving route between two points: distance in km and duration in minutes (Google Routes API, <code>computeRoutes</code>).</li>
+          <li>A <code>RoutingProvider</code> interface with two implementations: Google, and a fake that returns fixed numbers for tests and offline work.</li>
+          <li>The API key read from the environment, never written in code.</li>
+          <li>Timeouts on every call. Clear, custom exceptions for unknown address, quota exceeded and network failure.</li>
+          <li>A cache: asking for the same address or route twice doesn't make a second paid call.</li>
+          <li>Tests that never touch the real API.</li>
+        </ul>
+        <h3>Explore</h3>
+        <ul class="opt">
+          <li>A second real provider: openrouteservice.</li>
+          <li>Route Matrix: many origins × destinations in one request.</li>
+          <li>Retries with exponential backoff for HTTP 429 and 5xx.</li>
+          <li>Geocode 20 addresses concurrently with <code>httpx.AsyncClient</code> and <code>asyncio.gather</code>, then compare with doing them one by one.</li>
+        </ul>
+        <h3>Done when</h3>
+        <ul class="check">
+          <li>A command like <code>taxi-fleet route "Rynek Główny, Kraków" "Kraków Airport"</code> prints distance and duration.</li>
+          <li>The test suite passes with no network and no API key.</li>
+          <li>With Wi-Fi off you get a readable error message, not a stack trace.</li>
+        </ul>
+      </div>
+      <aside class="hints" aria-label="Hints for stop 3">
+        <h3>Hints</h3>
+        <details><summary>Google setup and what it costs</summary><div>
+          <ul>
+            <li>Create a Google Cloud project, enable <strong>Geocoding API</strong> and <strong>Routes API</strong>, create an API key. A billing account is required.</li>
+            <li>Since March 2025, each "Essentials" SKU has a free monthly cap of 10,000 calls; Geocoding and Compute Routes Essentials are both in that group. A hobby project stays far below that.</li>
+            <li>The older Directions and Distance Matrix APIs are now legacy. Use the Routes API.</li>
+            <li>Restrict the key to those two APIs, set a daily quota (say 200 requests) and a budget alert. A leaked key with no limits is how people get surprise bills.</li>
+            <li>Some request options, such as traffic-aware routing, are billed at a higher tier. Check the pricing page before adding any.</li>
+          </ul>
+        </div></details>
+        <details><summary>Calling the Routes API</summary><div>
+<pre><code>import httpx
+
+ROUTES_URL = "https://routes.googleapis.com/directions/v2:computeRoutes"
+
+def compute_route(origin: str, destination: str, api_key: str) -> dict:
+    body = {
+        "origin": {"address": origin},
+        "destination": {"address": destination},
+        "travelMode": "DRIVE",
+    }
+    headers = {
+        "X-Goog-Api-Key": api_key,
+        # required: list only the fields you need
+        "X-Goog-FieldMask": "routes.distanceMeters,routes.duration",
+    }
+    response = httpx.post(ROUTES_URL, json=body, headers=headers, timeout=10)
+    response.raise_for_status()
+    return response.json()
+    # {"routes": [{"distanceMeters": 17950, "duration": "1915s"}]}</code></pre>
+          <p>The Geocoding API works differently: an unknown address still returns HTTP 200, with <code>"status": "ZERO_RESULTS"</code> in the body. <code>raise_for_status()</code> won't catch that, so check <code>status</code> yourself.</p>
+        </div></details>
+        <details><summary>An interface you can swap</summary><div>
+<pre><code>from dataclasses import dataclass
+from typing import Protocol
+
+@dataclass(frozen=True)
+class Route:
+    distance_km: float
+    duration_min: float
+
+class RoutingProvider(Protocol):
+    def route(self, origin: str, destination: str) -> Route: ...
+
+class FakeRoutingProvider:
+    def route(self, origin: str, destination: str) -> Route:
+        return Route(distance_km=18.0, duration_min=32.0)</code></pre>
+          <p>The rest of your code depends only on <code>RoutingProvider</code>. Tests use the fake; production uses Google; a new provider is one new class.</p>
+        </div></details>
+        <details><summary>Testing HTTP code without the network</summary><div>
+          <p>Use <code>respx</code> (for httpx) or <code>responses</code> (for requests) to intercept calls. Make one real call, save the response as <code>tests/fixtures/route_ok.json</code>, and replay it. Add fixtures for the failures too: 403, 429, a timeout, <code>ZERO_RESULTS</code>.</p>
+        </div></details>
+        <details><summary>No credit card? Free alternative</summary><div>
+          <p><a href="https://openrouteservice.org/">openrouteservice</a> (OpenStreetMap data) has a free plan with a key and no card: about 2,000 directions and 500 matrix requests a day. It includes geocoding too. Because you built a provider interface, switching is one class.</p>
+        </div></details>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- STOP 4 -->
+<section class="band" id="quote">
+  <div class="wrap">
+    <div class="stoph"><span class="badge">4</span><h2>Cost engine and the cheapest 10 taxis: measure, don't guess</h2></div>
+    <p class="goal">For any route, price every taxi in the fleet and return the 10 cheapest, with a breakdown, quickly.</p>
+    <div class="cols">
+      <div>
+        <h3>Build</h3>
+        <ul>
+          <li><code>cost_per_km(vehicle, pricing)</code> and <code>trip_cost(taxi, route, pricing)</code>. Return a breakdown (energy, fixed, standard adjustment, driver, total), not a bare number.</li>
+          <li><code>cheapest_taxis(fleet, route, k=10)</code>, sorted, with ties broken the same way every time (for example by taxi id).</li>
+          <li>A decision on money: <code>float</code>, <code>Decimal</code> or integer grosze. Round only for display.</li>
+          <li>Tests: the receipt above, exact to the grosz; <code>k</code> larger than the fleet; an empty fleet; ties.</li>
+          <li>A benchmark of three ways to pick the top k from 100, 10,000 and 1,000,000 taxis, written up in <code>docs/benchmarks.md</code>.</li>
+        </ul>
+        <h3>Explore</h3>
+        <ul class="opt">
+          <li>Compute all costs at once with numpy arrays instead of a Python loop over objects. How much faster is it, and at what fleet size does it start to matter?</li>
+          <li>A day's cost: given <code>trips.json</code> with 50 rides, total cost per taxi. This is where Route Matrix pays off.</li>
+          <li>Filters: only premium, only electric, at least 6 seats.</li>
+        </ul>
+        <h3>Done when</h3>
+        <ul class="check">
+          <li>The cheapest 10 for a sample route match a hand check (a spreadsheet is fine) for a few taxis.</li>
+          <li><code>benchmarks.md</code> has a results table and one sentence of conclusion per approach.</li>
+        </ul>
+      </div>
+      <aside class="hints" aria-label="Hints for stop 4">
+        <h3>Hints</h3>
+        <details><summary>Three ways to get the top k</summary><div>
+<pre><code>import heapq
+import numpy as np
+
+# 1. sort everything: O(n log n)
+top = sorted(quotes, key=lambda q: (q.total, q.taxi_id))[:k]
+
+# 2. heap: O(n log k), never sorts the rest
+top = heapq.nsmallest(k, quotes, key=lambda q: (q.total, q.taxi_id))
+
+# 3. numpy partition: O(n) on average, then sort just k
+costs = np.array([q.total for q in quotes])
+idx = np.argpartition(costs, k)[:k]
+idx = idx[np.argsort(costs[idx])]</code></pre>
+          <p><code>argpartition</code> raises an error when <code>k</code> isn't smaller than <code>n</code>; your edge-case tests should find that. At n = 100 all three are instant. The point is learning to measure and seeing where the curves separate.</p>
+        </div></details>
+        <details><summary>Measuring properly</summary><div>
+          <ul>
+            <li><code>timeit.repeat(fn, number=100, repeat=5)</code> and take the minimum: noise only ever makes code slower.</li>
+            <li>Build the input data outside the timed function.</li>
+            <li>To find what's slow, profile: <code>python -m cProfile -o out.prof script.py</code>, then view it with <code>snakeviz out.prof</code>.</li>
+          </ul>
+        </div></details>
+        <details><summary>Floats and money</summary><div>
+          <p>Try <code>18 * 0.30</code> in Python: you get <code>5.3999999999999995</code>. Floats are fine for a cost model if you round only at the end, but say so in <code>decisions.md</code>. If you want exact grosze, use <code>decimal.Decimal</code> built from strings, or store integer grosze.</p>
+        </div></details>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- STOP 5 -->
+<section class="band" id="fleet">
+  <div class="wrap">
+    <div class="stoph"><span class="badge">5</span><h2>Fleet optimizer: the best 10 cars for 500,000 PLN</h2></div>
+    <p class="goal">Choose exactly 10 offers out of 10,000 that fit the budget and maximise expected annual profit. This is a 0/1 knapsack problem with an extra rule on the number of items.</p>
+    <div class="two" style="margin-top:14px">
+<pre class="formula"><code>choose a set S of offers from the catalogue
+  such that   |S| = 10
+              Σ price(i) for i in S  ≤ 500,000 PLN
+  maximising  Σ annual_profit(i) for i in S</code></pre>
+      <div>
+        <h3 style="margin-top:0">Why not just try every combination?</h3>
+        <div class="combo" id="combo"></div>
+        <p class="note">Ways to pick 10 cars from n offers. Bar length on a log scale. At a billion checks per second, the last row would take about 8.7 × 10<sup>16</sup> years.</p>
+      </div>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Build</h3>
+        <ul>
+          <li><code>brute_force(offers, k, budget)</code> with <code>itertools.combinations</code>. Only for tiny inputs: it's your test oracle.</li>
+          <li>A greedy heuristic (for example best profit per złoty first). Fast, but not always optimal. Include a test case where it loses.</li>
+          <li>An exact algorithm that handles 10,000 offers in seconds (see hints).</li>
+          <li>Tests: exact result equals brute force on many small random inputs; an impossible budget returns a clear "no solution"; every result respects both constraints.</li>
+          <li>Runtime and profit of each approach at n = 20, 1,000 and 10,000 in <code>benchmarks.md</code>.</li>
+        </ul>
+        <h3>Explore</h3>
+        <ul class="opt">
+          <li>Extra rules: at least 2 premium cars, at most 4 diesels, at least 1 electric.</li>
+          <li>"At most 10 cars" instead of "exactly 10". What changes in the algorithm?</li>
+          <li>Optimise total cost of ownership over 3 years, including resale value.</li>
+          <li>Check your answers against an integer-programming solver.</li>
+        </ul>
+        <h3>Done when</h3>
+        <ul class="check">
+          <li>The exact algorithm solves 10,000 offers in under 10 seconds on your laptop (stretch goal: under 1 second).</li>
+          <li>Its answer equals brute force on every small test and the solver on the big one.</li>
+        </ul>
+      </div>
+      <aside class="hints" aria-label="Hints for stop 5">
+        <h3>Hints</h3>
+        <details><summary>Which algorithm? Dynamic programming</summary><div>
+          <p>Measure prices in units of 1,000 PLN, so the budget is <code>B = 500</code> units. Keep a table:</p>
+          <p><code>dp[k][b]</code> = the best profit using exactly <code>k</code> cars that cost exactly <code>b</code> units (minus infinity if impossible).</p>
+<pre><code>dp[0][0] = 0, everything else = -inf
+for each offer (price w units, profit v):
+    for k from K down to 1:
+        for b from B down to w:
+            dp[k][b] = max(dp[k][b], dp[k-1][b-w] + v)
+answer = max over b of dp[K][b]</code></pre>
+          <p>Looping <code>k</code> and <code>b</code> downwards is what stops one offer being used twice (the "0/1" part). That is n × K × B ≈ 10,000 × 10 × 501 ≈ 50 million updates: slow in pure Python, fast once the inner <code>b</code> loop becomes one numpy operation on a whole row.</p>
+        </div></details>
+        <details><summary>Rounding prices into units</summary><div>
+          <p>Round prices <em>up</em>. Then any set that fits in rounded units also fits the real budget. The cost: you can miss a set that fits only by a few złoty. Smaller units are more exact but use more time and memory. Measure the trade-off.</p>
+        </div></details>
+        <details><summary>Getting the chosen cars back</summary><div>
+          <p>The table gives you the best profit, not which cars. Record, for each offer, which <code>(k, b)</code> cells it improved (a numpy boolean array of n × (K+1) × (B+1), about 55 MB), then walk backwards from the best final cell. Or store a parent pointer per cell. Compare memory use.</p>
+        </div></details>
+        <details><summary>Shrink the problem before solving it</summary><div>
+          <p>Suppose at least 10 other offers are each cheaper-or-equal <em>and</em> at least as profitable as offer X. Can X ever be needed in the best set? Work out why not, then remove all such offers before running the algorithm. Measure how far it shrinks the 10,000.</p>
+        </div></details>
+        <details><summary>Breaking greedy</summary><div>
+          <p>Work small examples by hand: k = 2, three or four offers, a tight budget. Find one where "best profit per złoty first" picks a worse pair than the optimum. That example becomes a unit test.</p>
+        </div></details>
+        <details><summary>Reference solvers and property tests</summary><div>
+          <ul>
+            <li>Model the problem as an integer program in <a href="https://coin-or.github.io/pulp/">PuLP</a> or <a href="https://developers.google.com/optimization">OR-Tools</a> (one binary variable per offer, two constraints, about 15 lines). Use it to check your answers, not as the main solution.</li>
+            <li><a href="https://hypothesis.readthedocs.io/">Hypothesis</a> generates random small catalogues and asserts <code>dp(...) == brute_force(...)</code>. It's very good at finding edge cases you didn't think of.</li>
+          </ul>
+        </div></details>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- STOP 6 -->
+<section class="band" id="api">
+  <div class="wrap">
+    <div class="stoph"><span class="badge">6</span><h2>Your own REST API: let any app use your engine</h2></div>
+    <p class="goal">Expose quotes and fleet plans over HTTP, with validation, sensible errors and documentation another developer can use without reading your code.</p>
+    <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>Method</th><th>Path</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td>GET</td><td><code>/health</code></td><td>Returns <code>{"status": "ok"}</code>. The AWS load balancer will call this.</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/vehicles</code></td><td>Catalogue with filters (<code>fuel_type</code>, <code>standard</code>, <code>max_price</code>) and pagination (<code>limit</code>, <code>offset</code>)</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/vehicles/{id}</code></td><td>One offer, or 404</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/fleet</code></td><td>The 100 taxis with their drivers</td></tr>
+        <tr><td>POST</td><td><code>/api/v1/quotes</code></td><td>Origin and destination in, route plus the k cheapest taxis with cost breakdowns out</td></tr>
+        <tr><td>POST</td><td><code>/api/v1/fleet-plans</code></td><td>Budget, fleet size and optional rules in; chosen offers, total price, expected profit, algorithm and runtime out</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>Build</h3>
+        <ul>
+          <li>The endpoints above, with request and response models. A negative budget gets a 422 with a readable message.</li>
+          <li>Error mapping: unknown id is 404; no feasible fleet is 422; map provider down is 502 or 503. Never a bare 500 with a stack trace.</li>
+          <li>Auto-generated OpenAPI docs at <code>/docs</code>.</li>
+          <li>All configuration from environment variables: data paths, API key, which routing provider to use.</li>
+          <li>Tests through a test client, using the fake routing provider.</li>
+        </ul>
+        <h3>Explore</h3>
+        <ul class="opt">
+          <li>An API-key header required on POST endpoints.</li>
+          <li>A request id in every log line; rate limiting.</li>
+          <li>Long optimisations as background jobs: POST returns a job id, <code>GET /api/v1/jobs/{id}</code> returns the result when it's ready.</li>
+          <li>A small Streamlit page that calls your API and draws the route on a map.</li>
+        </ul>
+        <h3>Done when</h3>
+        <ul class="check">
+          <li>Someone else can get a quote through <code>/docs</code> without asking you anything.</li>
+          <li>Every endpoint has a happy-path test and at least one error-path test.</li>
+        </ul>
+<pre><code>POST /api/v1/quotes
+{ "origin": "Rynek Główny 1, Kraków",
+  "destination": "Kraków Airport, Balice",
+  "k": 10 }
+
+200 OK
+{ "route": { "distance_km": 18.0, "duration_min": 32,
+             "provider": "google" },
+  "taxis": [
+    { "rank": 1, "taxi_id": "taxi-017",
+      "vehicle": "Skoda Octavia LPG", "standard": "economy",
+      "driver": "Ewa Kowalska",
+      "cost_pln": { "energy": 5.02, "fixed": 5.40,
+                    "standard_adjustment": -0.52,
+                    "driver": 19.20, "total": 29.10 } }
+  ] }</code></pre>
+        <p class="note">Sample response, list shortened to one taxi.</p>
+      </div>
+      <aside class="hints" aria-label="Hints for stop 6">
+        <h3>Hints</h3>
+        <details><summary>A minimal FastAPI app</summary><div>
+<pre><code>from fastapi import Depends, FastAPI
+from pydantic import BaseModel, Field
+
+app = FastAPI(title="Taxi Fleet Optimizer")
+
+class QuoteRequest(BaseModel):
+    origin: str = Field(min_length=3)
+    destination: str = Field(min_length=3)
+    k: int = Field(default=10, ge=1, le=100)
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
+
+@app.post("/api/v1/quotes")
+def create_quote(
+    request: QuoteRequest,
+    routing: RoutingProvider = Depends(get_routing_provider),
+) -> QuoteResponse:
+    ...</code></pre>
+          <p>Run it with <code>uvicorn taxi_fleet.api.main:app --reload</code> and open <code>http://localhost:8000/docs</code>.</p>
+        </div></details>
+        <details><summary>Swapping the provider in tests</summary><div>
+<pre><code>from fastapi.testclient import TestClient
+
+app.dependency_overrides[get_routing_provider] = FakeRoutingProvider
+client = TestClient(app)
+
+def test_quote_returns_ten_taxis() -> None:
+    response = client.post("/api/v1/quotes",
+                           json={"origin": "A street", "destination": "B street"})
+    assert response.status_code == 200
+    assert len(response.json()["taxis"]) == 10</code></pre>
+        </div></details>
+        <details><summary><code>async def</code> or <code>def</code>?</summary><div>
+          <p>The optimizer is CPU-heavy. Inside an <code>async def</code> endpoint it blocks the event loop, so every other request waits. FastAPI runs plain <code>def</code> endpoints in a thread pool instead. Prove it to yourself: fire two fleet-plan requests at once with each version and time them.</p>
+        </div></details>
+        <details><summary>Status codes in one place</summary><div>
+          <div class="scroll"><table>
+            <thead><tr><th>Code</th><th>Use it for</th></tr></thead>
+            <tbody>
+              <tr><td>200</td><td>Success with a body</td></tr>
+              <tr><td>202</td><td>Background job accepted</td></tr>
+              <tr><td>404</td><td>Unknown id</td></tr>
+              <tr><td>422</td><td>Invalid input, or valid input with no feasible answer</td></tr>
+              <tr><td>502</td><td>The map provider returned an error</td></tr>
+              <tr><td>503</td><td>The map provider is unavailable or rate limiting you</td></tr>
+            </tbody>
+          </table></div>
+        </div></details>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- STOP 7 -->
+<section class="band" id="docker">
+  <div class="wrap">
+    <div class="stoph"><span class="badge">7</span><h2>Docker: one image that runs the same everywhere</h2></div>
+    <p class="goal">Package the API so that what runs on your laptop is exactly what runs on AWS.</p>
+    <div class="cols">
+      <div>
+        <h3>Build</h3>
+        <ul>
+          <li>A <code>Dockerfile</code> on a slim Python base image, running as a non-root user, copying only what the app needs.</li>
+          <li>A <code>.dockerignore</code> (no <code>.git</code>, <code>.env</code>, caches or virtual environments in the image).</li>
+          <li>The app listens on <code>0.0.0.0</code>, on a port that can come from an environment variable.</li>
+          <li>A <code>compose.yaml</code> for running locally with your <code>.env</code>.</li>
+          <li>A CI job that builds the image on every pull request (build only, no push yet).</li>
+        </ul>
+        <h3>Explore</h3>
+        <ul class="opt">
+          <li>A multi-stage build. Compare image sizes before and after.</li>
+          <li>Install dependencies in their own layer so a code change doesn't reinstall everything.</li>
+          <li>Scan the image for known vulnerabilities.</li>
+        </ul>
+        <h3>Done when</h3>
+        <ul class="check">
+          <li><code>docker run -p 8000:8000 --env-file .env taxi-fleet</code> serves <code>/docs</code>.</li>
+          <li>You know your image size and what makes up most of it.</li>
+        </ul>
+      </div>
+      <aside class="hints" aria-label="Hints for stop 7">
+        <h3>Hints</h3>
+        <details><summary>A starting Dockerfile</summary><div>
+<pre><code>FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+WORKDIR /app
+
+COPY pyproject.toml README.md ./
+COPY src ./src
+RUN pip install --no-cache-dir .
+
+COPY data ./data
+RUN useradd --create-home app
+USER app
+
+EXPOSE 8000
+CMD ["uvicorn", "taxi_fleet.api.main:app", "--host", "0.0.0.0", "--port", "8000"]</code></pre>
+          <p>This works but reinstalls every dependency whenever any file in <code>src</code> changes. Fixing that is a good exercise in how layer caching works.</p>
+        </div></details>
+        <details><summary>On a Mac with Apple Silicon</summary><div>
+          <p>Your laptop builds ARM images by default; AWS Fargate runs x86_64 unless you configure otherwise. Build with <code>docker build --platform linux/amd64 ...</code>, or the container will fail to start in the cloud with an "exec format error".</p>
+        </div></details>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- STOP 8 -->
+<section class="band" id="aws">
+  <div class="wrap">
+    <div class="stoph"><span class="badge">8</span><h2>Deploy to AWS: a public HTTPS URL, no secrets in code, known cost</h2></div>
+    <p class="goal">Your API reachable from anywhere, configured safely, and torn down when you're done with it.</p>
+    <div class="cols">
+      <div>
+        <h3>Build</h3>
+        <ul>
+          <li>A safely set-up account: MFA on the root user, a separate user for daily work (IAM Identity Center), and a budget alert.</li>
+          <li>Your image pushed to Amazon ECR.</li>
+          <li>A running service for the container (recommended: ECS Express Mode) with <code>/health</code> as its health check.</li>
+          <li>The Google API key in SSM Parameter Store or Secrets Manager, passed to the container as an environment variable.</li>
+          <li>Application logs visible in CloudWatch.</li>
+          <li>A README section: the URL, how you deployed, what it costs per month, how to tear it down.</li>
+        </ul>
+        <h3>Explore</h3>
+        <ul class="opt">
+          <li>Continuous deployment: a merge to <code>main</code> builds the image, pushes it to ECR and redeploys, authenticated with GitHub OIDC so no AWS keys are stored in GitHub.</li>
+          <li>The serverless route: Lambda + API Gateway. Compare cold starts and cost.</li>
+          <li>Infrastructure as code (Terraform or AWS CDK): create and destroy everything with one command.</li>
+        </ul>
+        <h3>Done when</h3>
+        <ul class="check">
+          <li><code>/health</code> on your public URL answers from a phone on mobile data.</li>
+          <li>A quote through the deployed <code>/docs</code> uses the real map API.</li>
+          <li>Everything you no longer use is deleted.</li>
+        </ul>
+      </div>
+      <aside class="hints" aria-label="Hints for stop 8">
+        <h3>Hints</h3>
+        <details><summary>The free plan, and what eats it</summary><div>
+          <ul>
+            <li>New AWS accounts get $100 in credits at sign-up and can earn up to $100 more by trying key services. The free plan lasts 6 months or until the credits run out, whichever comes first. Credits are only for new customers.</li>
+            <li>A load balancer and Fargate tasks are billed per hour even with zero traffic. That comes out of your credits. Scale to zero or delete the service when you're not demoing it.</li>
+            <li>Pick one EU region (for example <code>eu-central-1</code>, Frankfurt) and use it for everything.</li>
+          </ul>
+        </div></details>
+        <details><summary>Which AWS service?</summary><div>
+          <div class="scroll"><table class="stack">
+            <thead><tr><th>Option</th><th>Good for</th><th>Watch out for</th></tr></thead>
+            <tbody>
+              <tr><td>ECS Express Mode</td><td>Give it an image and two IAM roles; it creates the Fargate service, load balancer, HTTPS URL and scaling. No extra charge beyond those resources.</td><td>Load balancer cost while idle</td></tr>
+              <tr><td>Lambda + API Gateway</td><td>Cheapest at low traffic; teaches serverless</td><td>Needs an adapter (for example Mangum); cold starts</td></tr>
+              <tr><td>EC2 + Docker</td><td>Learning Linux, security groups, SSH</td><td>You patch and secure the machine yourself</td></tr>
+            </tbody>
+          </table></div>
+          <p>Skip tutorials that use <strong>AWS App Runner</strong>: it stopped accepting new customers on 30 April 2026. AWS points to ECS Express Mode instead.</p>
+        </div></details>
+        <details><summary>ECS Express Mode, step by step</summary><div>
+<pre><code># 1. registry for your image
+aws ecr create-repository --repository-name taxi-fleet
+
+# 2. log Docker in to ECR
+aws ecr get-login-password --region eu-central-1 \
+  | docker login --username AWS --password-stdin \
+    123456789012.dkr.ecr.eu-central-1.amazonaws.com
+
+# 3. build for x86_64, tag, push
+docker build --platform linux/amd64 -t taxi-fleet:0.1.0 .
+docker tag taxi-fleet:0.1.0 \
+  123456789012.dkr.ecr.eu-central-1.amazonaws.com/taxi-fleet:0.1.0
+docker push 123456789012.dkr.ecr.eu-central-1.amazonaws.com/taxi-fleet:0.1.0</code></pre>
+          <ol start="4">
+            <li>ECS console → Express mode → Create. Choose the image from ECR, let the console create the two roles.</li>
+            <li>Set container port 8000, health check path <code>/health</code>, environment variables, and the secret from Parameter Store.</li>
+            <li>When it's active you get a URL like <code>https://&lt;service&gt;.ecs.&lt;region&gt;.on.aws/</code>.</li>
+          </ol>
+          <p class="note">123456789012 stands for your own AWS account id.</p>
+        </div></details>
+        <details><summary>Deploying from GitHub without stored keys</summary><div>
+          <p>Create an IAM role that trusts GitHub's OIDC provider, limited to your repository and the <code>main</code> branch. In the workflow, grant <code>permissions: id-token: write</code>, use the official <code>aws-actions/configure-aws-credentials</code> action to assume the role, log in to ECR, build, push and update the service. No access keys ever sit in GitHub secrets.</p>
+        </div></details>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- STOP 9 -->
+<section class="band" id="extra">
+  <div class="wrap">
+    <div class="stoph"><span class="badge">9</span><h2>Stretch goals: pick whatever interests you</h2></div>
+    <div class="grid3" style="margin-top:12px">
+      <div>
+        <h3>More optimisation</h3>
+        <ul>
+          <li><strong>Dispatch.</strong> 8 free taxis, 8 waiting customers: who picks up whom so total pickup cost is lowest? That's the assignment problem; try <code>scipy.optimize.linear_sum_assignment</code>, with costs from a Route Matrix call.</li>
+          <li>Load-test the API with Locust: how many quotes per second does one container handle?</li>
+        </ul>
+      </div>
+      <div>
+        <h3>More engineering</h3>
+        <ul>
+          <li>Move data from JSON to SQLite, then PostgreSQL, with SQLAlchemy and Alembic migrations.</li>
+          <li>Strict type checking in CI.</li>
+          <li>Structured JSON logs and request-duration metrics.</li>
+          <li>Redis as a shared route cache.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>More product</h3>
+        <ul>
+          <li>A Streamlit or web front end with a map (folium or pydeck).</li>
+          <li>A "what I learned" section in the README: what was hard, what you'd do differently.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="skills">
+  <div class="wrap">
+    <h2>Python you'll be fluent in by the end</h2>
+    <div class="scroll">
+    <table class="stack">
+      <thead><tr><th>Skill</th><th>Where you'll use it</th></tr></thead>
+      <tbody>
+        <tr><td>Lists, dicts, sets, tuples and choosing between them</td><td>Lookups by id (dict, O(1)) instead of scanning lists; tuples as cache keys</td></tr>
+        <tr><td>Comprehensions and generators</td><td>Data generator, filters, streaming JSON Lines</td></tr>
+        <tr><td>dataclasses, pydantic, <code>StrEnum</code></td><td>Domain model, API schemas</td></tr>
+        <tr><td>Type hints, <code>Protocol</code></td><td>Routing provider interface</td></tr>
+        <tr><td><code>json</code>, <code>pathlib</code></td><td>Loading and saving data</td></tr>
+        <tr><td>Exceptions: your own hierarchy, <code>raise ... from err</code></td><td>Map API errors, API error mapping</td></tr>
+        <tr><td>Context managers</td><td>HTTP clients, timing blocks</td></tr>
+        <tr><td><code>itertools</code>, <code>heapq</code>, <code>functools.lru_cache</code></td><td>Brute force, top k, caching</td></tr>
+        <tr><td><code>logging</code></td><td>Everywhere</td></tr>
+        <tr><td>numpy vectorisation</td><td>Cost engine, dynamic programming</td></tr>
+        <tr><td>pytest: fixtures, <code>parametrize</code>, mocking</td><td>Every stop</td></tr>
+        <tr><td>Packaging: <code>pyproject.toml</code>, virtual environments, entry points</td><td>Stops 1, 2, 7</td></tr>
+        <tr><td>Big-O reasoning and profiling</td><td>Stops 4 and 5</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="deliver">
+  <div class="wrap two">
+    <div>
+      <h2>What to show at the end</h2>
+      <ul class="check">
+        <li>A public GitHub repository: protected <code>main</code>, a green CI badge, a tag per finished stop.</li>
+        <li>A README with how to run it locally, how to run the tests, a simple architecture sketch and example API calls.</li>
+        <li>A live URL with working <code>/docs</code>, or a short screen recording if you've already torn it down.</li>
+        <li><code>docs/benchmarks.md</code>: numbers, not adjectives.</li>
+        <li><code>docs/decisions.md</code>: the choices you made and why, one or two lines each.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="margin-top:6px">Be ready to explain</h3>
+      <ul>
+        <li>What one cell of your DP table means, and why greedy fails.</li>
+        <li>The time complexity of each piece you wrote.</li>
+        <li>One request's path from HTTP call to response, through every layer.</li>
+        <li>One bug that took you a long time, and how you found it.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="resources">
+  <div class="wrap">
+    <h2>Resources</h2>
+    <div class="grid3" style="margin-top:14px">
+      <div>
+        <h3>Start here</h3>
+        <ul>
+          <li><a href="https://github.com/education/students">GitHub Student Developer Pack</a>: free GitHub Pro (rulesets on private repos, 3,000 Actions minutes a month), Copilot for students, partner offers. Needs proof of enrolment.</li>
+          <li><a href="https://docs.python.org/3/tutorial/">The Python tutorial</a></li>
+          <li><a href="https://docs.astral.sh/uv/">uv</a> and <a href="https://docs.astral.sh/ruff/">ruff</a></li>
+          <li><a href="https://docs.pytest.org/">pytest</a></li>
+          <li><a href="https://docs.github.com/en/actions">GitHub Actions</a> and <a href="https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets">rulesets</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>APIs and algorithms</h3>
+        <ul>
+          <li><a href="https://developers.google.com/maps/documentation/routes">Google Routes API</a> and <a href="https://developers.google.com/maps/documentation/geocoding">Geocoding API</a></li>
+          <li><a href="https://developers.google.com/maps/billing-and-pricing/pricing">Google Maps Platform pricing</a></li>
+          <li><a href="https://openrouteservice.org/">openrouteservice</a></li>
+          <li><a href="https://en.wikipedia.org/wiki/Knapsack_problem">Knapsack problem</a></li>
+          <li><a href="https://numpy.org/doc/stable/">numpy</a>, <a href="https://coin-or.github.io/pulp/">PuLP</a>, <a href="https://developers.google.com/optimization">OR-Tools</a>, <a href="https://hypothesis.readthedocs.io/">Hypothesis</a></li>
+        </ul>
+      </div>
+      <div>
+        <h3>Serving and shipping</h3>
+        <ul>
+          <li><a href="https://fastapi.tiangolo.com/">FastAPI</a> and <a href="https://docs.pydantic.dev/">pydantic</a></li>
+          <li><a href="https://docs.docker.com/">Docker docs</a></li>
+          <li><a href="https://aws.amazon.com/free/">AWS Free Tier</a></li>
+          <li><a href="https://docs.aws.amazon.com/AmazonECS/latest/developerguide/express-service-overview.html">Amazon ECS Express Mode</a></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>Prices, quotas and free-tier terms were checked in December 2026 and change often. Check the linked pages before you rely on them.</footer>
+
+<script>
+{
+  const stops = [['repo','Repo & CI'],['data','Data & JSON'],['maps','Map APIs'],['quote','Cheapest 10'],['fleet','Fleet optimizer'],['api','Your API'],['docker','Docker'],['aws','AWS'],['extra','Stretch goals']];
+  const esc = t => String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const routeFig = document.getElementById('route');
+  const routeSvg = document.getElementById('routeSvg');
+
+  const drawRoute = () => {
+    const W = routeFig.clientWidth;
+    if (!W) return;
+    const vertical = W < 620;
+    const n = stops.length;
+    let pts, H;
+    if (vertical) {
+      H = n * 54 + 20;
+      pts = stops.map((s, i) => ({ x: i % 2 ? 54 : 28, y: 30 + i * 54 }));
+    } else {
+      H = 200;
+      const m = 56, step = (W - 2 * m) / (n - 1);
+      pts = stops.map((s, i) => ({ x: m + i * step, y: i % 2 ? 128 : 76 }));
+    }
+    if (routeFig.style.height !== H + 'px') routeFig.style.height = H + 'px';
+    let d;
+    if (vertical) {
+      d = `M${pts[0].x},0 L${pts[0].x},${pts[0].y}`;
+      for (let i = 1; i < n; i++) {
+        const a = pts[i - 1], b = pts[i], h = (b.y - a.y) / 2;
+        d += ` C${a.x},${a.y + h} ${b.x},${b.y - h} ${b.x},${b.y}`;
+      }
+      d += ` L${pts[n - 1].x},${H}`;
+    } else {
+      d = `M0,${pts[0].y} L${pts[0].x},${pts[0].y}`;
+      for (let i = 1; i < n; i++) {
+        const a = pts[i - 1], b = pts[i], h = (b.x - a.x) / 2;
+        d += ` C${a.x + h},${a.y} ${b.x - h},${b.y} ${b.x},${b.y}`;
+      }
+      d += ` L${W},${pts[n - 1].y}`;
+    }
+    const nodes = pts.map((p, i) => {
+      const [id, label] = stops[i];
+      let lab;
+      if (vertical) lab = `<text x="${96}" y="${p.y + 5}">${esc(label)}</text>`;
+      else lab = `<text x="${p.x}" y="${i % 2 ? p.y + 40 : p.y - 28}" text-anchor="middle">${esc(label)}</text>`;
+      return `<a href="#${id}" aria-label="Stop ${i + 1}: ${esc(label)}"><circle cx="${p.x}" cy="${p.y}" r="15"/><text class="num" x="${p.x}" y="${p.y + 5}">${i + 1}</text>${lab}</a>`;
+    }).join('');
+    routeSvg.innerHTML = `<path class="road" d="${d}"/><path class="dash" d="${d}"/>${nodes}`;
+  };
+  const routeObs = new ResizeObserver(drawRoute);
+  routeObs.observe(routeFig);
+
+  const branchFig = document.getElementById('branch');
+  const branchSvg = document.getElementById('branchSvg');
+  const drawBranch = () => {
+    const W = branchFig.clientWidth, H = branchFig.clientHeight;
+    if (!W) return;
+    const lx = W < 420 ? 74 : 92, x0 = lx + 8, x1 = W - 14;
+    const X = f => x0 + f * (x1 - x0);
+    const Y = { main: 44, dev: 104, feat: 162 };
+    const col = { main: 'var(--ink)', dev: 'var(--link)', feat: 'var(--feat)' };
+    const line = (x, y, x2, y2, c) => `<path d="M${x},${y} C${(x + x2) / 2},${y} ${(x + x2) / 2},${y2} ${x2},${y2}" fill="none" stroke="${c}" stroke-width="3"/>`;
+    const dot = (f, lane, c) => `<circle cx="${X(f)}" cy="${Y[lane]}" r="6" fill="var(--bg)" stroke="${c}" stroke-width="3"/>`;
+    let g = '';
+    g += `<line x1="${x0}" y1="${Y.main}" x2="${x1}" y2="${Y.main}" stroke="${col.main}" stroke-width="3"/>`;
+    g += line(X(0), Y.main, X(.08), Y.dev, col.dev);
+    g += `<line x1="${X(.08)}" y1="${Y.dev}" x2="${x1}" y2="${Y.dev}" stroke="${col.dev}" stroke-width="3"/>`;
+    const feats = [[.12, .36, true], [.42, .64, true], [.82, 1, false]];
+    feats.forEach(([a, b, merged]) => {
+      const end = merged ? b - .05 : b;
+      g += line(X(a), Y.dev, X(a + .05), Y.feat, col.feat);
+      g += `<line x1="${X(a + .05)}" y1="${Y.feat}" x2="${X(end)}" y2="${Y.feat}" stroke="${col.feat}" stroke-width="3"/>`;
+      if (merged) g += line(X(b - .05), Y.feat, X(b), Y.dev, col.feat) + dot(b, 'dev', col.dev);
+      g += dot((a + .05 + end) / 2, 'feat', col.feat);
+    });
+    g += line(X(.68), Y.dev, X(.74), Y.main, col.dev);
+    g += dot(.74, 'main', col.main);
+    g += `<text x="${X(.74)}" y="${Y.main - 16}" text-anchor="middle" font-weight="600">v0.1.0</text>`;
+    g += dot(0, 'main', col.main);
+    if (W >= 420) g += `<text x="${X(.24)}" y="${Y.feat + 30}" text-anchor="middle">PR, CI green</text><text x="${X(.75) + 8}" y="${Y.dev - 20}">release PR</text>`;
+    g += `<text x="6" y="${Y.main + 5}" font-weight="600">main</text><text x="6" y="${Y.dev + 5}" font-weight="600">develop</text><text x="6" y="${Y.feat + 5}" font-weight="600">feature/*</text>`;
+    branchSvg.innerHTML = g;
+  };
+  const branchObs = new ResizeObserver(drawBranch);
+  branchObs.observe(branchFig);
+
+  const combos = [['n = 20', 184756, '184,756'], ['n = 100', 1.731e13, '1.7 × 10¹³'], ['n = 1,000', 2.634e23, '2.6 × 10²³'], ['n = 10,000', 2.743e33, '2.7 × 10³³']];
+  document.getElementById('combo').innerHTML = combos.map(([l, v, t], i) =>
+    `<div class="crow"><span>${esc(l)}</span><div class="bar${i === 3 ? ' hot' : ''}" style="width:${(Math.log10(v) / 34 * 100).toFixed(1)}%"></div><span class="v">${esc(t)}</span></div>`).join('');
+
+  document.querySelectorAll('pre').forEach(pre => {
+    if (pre.classList.contains('formula')) return;
+    const b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = 'Copy';
+    b.addEventListener('click', () => {
+      const text = pre.querySelector('code')?.innerText ?? pre.innerText;
+      navigator.clipboard.writeText(text).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); }).catch(() => { b.textContent = 'Select and copy'; });
+    });
+    pre.prepend(b);
+  });
+}
+</script>
+</body>
+</html>
